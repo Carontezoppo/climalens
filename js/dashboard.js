@@ -72,7 +72,9 @@ function renderDashboard(normals = null) {
   const normFrost = normals && normals.frostDays ? monthIndices.map(i => normals.frostDays[i]) : null;
 
   // UPDATE CHART HEADERS (idempotent — fully replaced each render)
-  const normNote = normals ? ' · dashed: 2000–2024 avg' : '';
+  // Averaging period comes from /api/normals (2000–last year), so the label can't go stale
+  const normLabel = normals && normals.period ? `${normals.period.normals[0]}–${normals.period.normals[1]} avg` : 'Average';
+  const normNote = normals ? ` · dashed: ${normLabel}` : '';
   // Theme colour as rgba, for chart datasets (canvas can't read CSS variables)
   const _rgba = (v, a) => { const n = parseInt(_cv(v).slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
   const normLegendItems = (items) => normals ? items.map(({ color, label }) =>
@@ -92,11 +94,11 @@ function renderDashboard(normals = null) {
 
   document.getElementById('rainChart').closest('.chart-card').querySelector('.chart-header').innerHTML = `
     <div><div class="chart-title">Precipitation</div><div class="chart-subtitle">Rainfall in mm per month${normNote}</div></div>
-    ${normals ? '<div class="chart-legend"><div class="legend-item"><div class="legend-dash" style="border-top-color:'+_rgba('--rain-chart',0.6)+'"></div>2000–2024 avg</div></div>' : ''}`;
+    ${normals ? '<div class="chart-legend"><div class="legend-item"><div class="legend-dash" style="border-top-color:'+_rgba('--rain-chart',0.6)+'"></div>'+normLabel+'</div></div>' : ''}`;
 
   document.getElementById('sunChart').closest('.chart-card').querySelector('.chart-header').innerHTML = `
     <div><div class="chart-title">Sunshine Hours</div><div class="chart-subtitle">Total hours of sunlight per month${normNote}</div></div>
-    ${normals ? '<div class="chart-legend"><div class="legend-item"><div class="legend-dash" style="border-top-color:'+_rgba('--sun-chart',0.6)+'"></div>2000–2024 avg</div></div>' : ''}`;
+    ${normals ? '<div class="chart-legend"><div class="legend-item"><div class="legend-dash" style="border-top-color:'+_rgba('--sun-chart',0.6)+'"></div>'+normLabel+'</div></div>' : ''}`;
 
   document.getElementById('windChart').closest('.chart-card').querySelector('.chart-header').innerHTML = `
     <div><div class="chart-title">Wind Speed</div><div class="chart-subtitle">Average daily maximum (km/h)${normNote}</div></div>
@@ -122,21 +124,21 @@ function renderDashboard(normals = null) {
   const rainDs = [
     { data:DATA.rain, backgroundColor:DATA.rain.map(v=>v>75?_cv('--rain-chart'):_rgba('--rain-chart',0.5)), borderRadius:{topLeft:6,topRight:6,bottomLeft:0,bottomRight:0}, barPercentage:0.55 },
   ];
-  if (normRain) rainDs.push({ type:'line', label:'2000–2024 avg', data:normRain, borderColor:_rgba('--rain-chart',0.55), borderDash:[5,4], pointRadius:0, fill:false, tension:0, borderWidth:1.5 });
+  if (normRain) rainDs.push({ type:'line', label:normLabel, data:normRain, borderColor:_rgba('--rain-chart',0.55), borderDash:[5,4], pointRadius:0, fill:false, tension:0, borderWidth:1.5 });
   chartInstances.rain = new Chart(document.getElementById('rainChart'), {
     type:'bar',
     data:{ labels:MONTHS, datasets:rainDs },
-    options:{ responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:true,ticks:{callback:v=>v+' mm'}}}, plugins:{tooltip:{callbacks:{label:ctx=>ctx.dataset.label==='2000–2024 avg'?`Avg: ${ctx.parsed.y} mm`:`${ctx.parsed.y} mm`}}} }
+    options:{ responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:true,ticks:{callback:v=>v+' mm'}}}, plugins:{tooltip:{callbacks:{label:ctx=>ctx.dataset.label===normLabel?`Avg: ${ctx.parsed.y} mm`:`${ctx.parsed.y} mm`}}} }
   });
 
   const sunDs = [
     { data:DATA.sunHours, backgroundColor:DATA.sunHours.map(v=>v>90?_cv('--sun-chart'):_rgba('--sun-chart',0.45)), borderRadius:{topLeft:6,topRight:6,bottomLeft:0,bottomRight:0}, barPercentage:0.55 },
   ];
-  if (normSun) sunDs.push({ type:'line', label:'2000–2024 avg', data:normSun, borderColor:_rgba('--sun-chart',0.55), borderDash:[5,4], pointRadius:0, fill:false, tension:0, borderWidth:1.5 });
+  if (normSun) sunDs.push({ type:'line', label:normLabel, data:normSun, borderColor:_rgba('--sun-chart',0.55), borderDash:[5,4], pointRadius:0, fill:false, tension:0, borderWidth:1.5 });
   chartInstances.sun = new Chart(document.getElementById('sunChart'), {
     type:'bar',
     data:{ labels:MONTHS, datasets:sunDs },
-    options:{ responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:true,ticks:{callback:v=>v+'h'}}}, plugins:{tooltip:{callbacks:{label:ctx=>ctx.dataset.label==='2000–2024 avg'?`Avg: ${ctx.parsed.y}h`:`${ctx.parsed.y} hours`}}} }
+    options:{ responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:true,ticks:{callback:v=>v+'h'}}}, plugins:{tooltip:{callbacks:{label:ctx=>ctx.dataset.label===normLabel?`Avg: ${ctx.parsed.y}h`:`${ctx.parsed.y} hours`}}} }
   });
 
   const windDs = [
@@ -152,21 +154,21 @@ function renderDashboard(normals = null) {
   const frostDs = [
     { data:DATA.frostDays, backgroundColor:DATA.frostDays.map(v=>v>0?_rgba('--frost',0.75):_rgba('--frost',0.2)), borderRadius:{topLeft:6,topRight:6,bottomLeft:0,bottomRight:0}, barPercentage:0.55 },
   ];
-  if (normFrost) frostDs.push({ type:'line', label:'2000–2024 avg', data:normFrost, borderColor:_rgba('--frost',0.5), borderDash:[5,4], pointRadius:0, fill:false, tension:0, borderWidth:1.5 });
+  if (normFrost) frostDs.push({ type:'line', label:normLabel, data:normFrost, borderColor:_rgba('--frost',0.5), borderDash:[5,4], pointRadius:0, fill:false, tension:0, borderWidth:1.5 });
   chartInstances.frost = new Chart(document.getElementById('frostChart'), {
     type:'bar',
     data:{ labels:MONTHS, datasets:frostDs },
-    options:{ responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:true,ticks:{callback:v=>v+' d'}}}, plugins:{tooltip:{callbacks:{label:ctx=>ctx.dataset.label==='2000–2024 avg'?`Avg: ${ctx.parsed.y} days`:`${ctx.parsed.y} frost days`}}} }
+    options:{ responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:true,ticks:{callback:v=>v+' d'}}}, plugins:{tooltip:{callbacks:{label:ctx=>ctx.dataset.label===normLabel?`Avg: ${ctx.parsed.y} days`:`${ctx.parsed.y} frost days`}}} }
   });
 
   const uvDs = [
     { data:DATA.uvIndex, backgroundColor:_rgba('--uv',0.75), borderRadius:{topLeft:6,topRight:6,bottomLeft:0,bottomRight:0}, barPercentage:0.55 },
   ];
-  if (normUv) uvDs.push({ type:'line', label:'2000–2024 avg', data:normUv, borderColor:_rgba('--uv',0.55), borderDash:[5,4], pointRadius:0, fill:false, tension:0, borderWidth:1.5 });
+  if (normUv) uvDs.push({ type:'line', label:normLabel, data:normUv, borderColor:_rgba('--uv',0.55), borderDash:[5,4], pointRadius:0, fill:false, tension:0, borderWidth:1.5 });
   chartInstances.uv = new Chart(document.getElementById('uvChart'), {
     type:'bar',
     data:{ labels:MONTHS, datasets:uvDs },
-    options:{ responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:true,grace:'10%'}}, plugins:{tooltip:{callbacks:{label:ctx=>ctx.dataset.label==='2000–2024 avg'?`Avg: ${ctx.parsed.y}`:`UV index: ${ctx.parsed.y}`}}} }
+    options:{ responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:true,grace:'10%'}}, plugins:{tooltip:{callbacks:{label:ctx=>ctx.dataset.label===normLabel?`Avg: ${ctx.parsed.y}`:`UV index: ${ctx.parsed.y}`}}} }
   });
 
   chartInstances.pressure = new Chart(document.getElementById('pressureChart'), {

@@ -5,7 +5,8 @@
  * 1981–last year. Monthly normals use 2000–last year and return
  * { high, low, rain, sun, wind, windGust, snow, uv, frostDays } — 12 values
  * each. The whole record gives `extremes` (history.html's records cards):
- * { hot, cold, rain, snow, wind } each { value, date: 'YYYYMMDD' }, snow null
+ * { hot, cold, rain, snow, wind } each { value, date: 'YYYYMMDD' } (snow = heaviest
+ * one-day snowfall across the grid cell, not settled depth), snow null
  * if it never snowed. `period` gives both year ranges.
  *
  * Extremes are MERRA-2 grid-cell values (~50 km): local station records run

@@ -66,8 +66,8 @@
     if (!x) return '';
     const since = `since ${normals.period.extremes[0]}`;
     const snow = x.snow
-      ? card('Snowiest day', `~${x.snow.value}`, 'cm', fmtDate(x.snow.date), '--snow')
-      : card('Snowiest day', 'None', '', `no snowfall ${since}`, '--snow');
+      ? card('Heaviest snowfall', `~${x.snow.value}`, 'cm', fmtDate(x.snow.date), '--snow')
+      : card('Heaviest snowfall', 'None', '', `no snowfall ${since}`, '--snow');
     return card('Hottest day', minus(x.hot.value.toFixed(1)), '°C', fmtDate(x.hot.date), '--temp-high') +
       card('Coldest night', minus(x.cold.value.toFixed(1)), '°C', fmtDate(x.cold.date), '--temp-low') +
       card('Wettest day', x.rain.value, 'mm', fmtDate(x.rain.date), '--rain') +

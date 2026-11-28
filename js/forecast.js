@@ -85,7 +85,7 @@ function renderForecast(json, normals) {
       <div class="chart-header" style="margin-bottom:12px">
         <div>
           <div class="chart-title">Temperature Forecast</div>
-          <div class="chart-subtitle">High &amp; low over the next ${daily.time.length} days (°C)${normals ? ' · dashed: 2000–2024 monthly avg' : ''}</div>
+          <div class="chart-subtitle">High &amp; low over the next ${daily.time.length} days (°C)${normals ? ` · dashed: ${normals.period ? `${normals.period.normals[0]}–${normals.period.normals[1]} ` : ''}monthly avg` : ''}</div>
         </div>
         <div class="chart-legend">
           <div class="legend-item"><div class="legend-dot" style="background:var(--temp-high-chart)"></div>High</div>
