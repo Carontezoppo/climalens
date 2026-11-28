@@ -152,11 +152,15 @@
   }
 
   /* HEADER */
+  /* Row 1: brand, then the location picker / Menu button on the right.
+     Row 2: the page title (h1), full width. */
   .header {
     display: flex;
-    align-items: flex-end;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
     column-gap: 24px;
+    row-gap: 16px;
     margin-bottom: 72px;
     padding-bottom: 0;
   }
@@ -168,14 +172,23 @@
     color: var(--text-muted);
     margin-bottom: 8px;
   }
+  /* Brand above the page title (the h1, which names the page like the nav does) */
   .header-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+  }
+  .page-title {
+    order: 5; flex-basis: 100%;
     font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 42px;
     font-weight: 600;
     letter-spacing: -0.5px;
     line-height: 1.1;
+    color: var(--text-primary);
   }
-  .header-subtitle { font-size: 16px; color: var(--text-secondary); }
   .header-title span { color: var(--accent); }
   .header-right { text-align: right; }
   .header-location { font-size: 14px; color: var(--text-secondary); margin-bottom: 4px; }
@@ -1088,8 +1101,7 @@
     /* Header — row on mobile, hamburger on right */
     .header { align-items: center; }
     .header-left { max-width: 75%; }
-    .header-title { font-size: 40px; }
-    .header-subtitle { font-size: 16px; }
+    .page-title { font-size: 28px; order: 2; } /* above the full-width picker */
     .header-period { margin-bottom: 10px; }
     .section-title { font-size: 18px; }
 
