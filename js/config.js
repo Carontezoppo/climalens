@@ -121,3 +121,14 @@ const _savedLocIdx = parseInt(localStorage.getItem('selectedLocationIdx'), 10);
 if (!isNaN(_savedLocIdx) && _savedLocIdx >= 0 && _savedLocIdx < LOCATIONS.length) {
   currentLocation = LOCATIONS[_savedLocIdx];
 }
+// City pages (/history/<slug>, history.html served by functions/history/[city].js):
+// the URL decides the city, and becomes the saved choice for the other pages.
+// CitySummary (js/city-summary.js) is only loaded on history.html.
+const _pathCity = location.pathname.match(/^\/history\/([a-z0-9-]+)\/?$/);
+if (_pathCity && typeof CitySummary !== 'undefined') {
+  const _i = LOCATIONS.findIndex(l => CitySummary.citySlug(l.name) === _pathCity[1]);
+  if (_i >= 0) {
+    currentLocation = LOCATIONS[_i];
+    try { localStorage.setItem('selectedLocationIdx', String(_i)); } catch (e) {}
+  }
+}

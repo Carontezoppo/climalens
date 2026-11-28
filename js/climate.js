@@ -114,6 +114,11 @@ function renderClimateData(data) {
           lastYear, lastAnom, baseline } = data;
   const s = v => v > 0 ? '+' : '';
 
+  // City sentence in place of the generic section description (js/city-summary.js)
+  const desc = document.getElementById('climateDesc');
+  const sentence = desc && typeof CitySummary !== 'undefined' && CitySummary.climateSentence(currentLocation.name, data);
+  if (sentence) desc.innerHTML = sentence;
+
   // Stats cards
   document.getElementById('climateStatsRow').innerHTML = `
     <div class="climate-stat-card">

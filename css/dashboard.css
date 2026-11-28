@@ -1525,6 +1525,26 @@
 @media (max-width: 1100px) {
   .vortex-map-grid { grid-template-columns: 1fr; }
 }
+/* ── Records + typical year (history.html, js/city-summary.js) ─────────────── */
+.extremes-title { margin: 24px 0 12px; }
+.extremes-note { font-size: 12px; line-height: 1.6; color: var(--text-muted); margin: 8px 0 16px; }
+.normals-card { margin-bottom: 24px; }
+.normals-scroll { overflow-x: auto; }
+.normals-table {
+  width: 100%; min-width: 620px; border-collapse: collapse;
+  font-family: 'DM Mono', monospace; font-size: 13px;
+}
+.normals-table th, .normals-table td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--border); }
+.normals-table thead th {
+  font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); font-weight: 400;
+}
+.normals-table tbody th { text-align: left; font-weight: 400; color: var(--text-secondary); white-space: nowrap; }
+.normals-table td { color: var(--text-primary); }
+.normals-table tr:last-child th, .normals-table tr:last-child td { border-bottom: none; }
+.nt-high td { color: var(--temp-high); }
+.nt-low td  { color: var(--temp-low); }
+.nt-rain td { color: var(--rain); }
+
 /* ── Clickable current list ────────────────────────────────────────────────── */
 #currentsList {
   display: flex;

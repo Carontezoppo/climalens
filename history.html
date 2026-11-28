@@ -35,12 +35,12 @@
 <meta name="twitter:image" content="https://climalens.org/img/og-image.png">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Instrument+Serif&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="/css/dashboard.css">
 </head>
 <body>
 <a href="#main-content" class="skip-link">Skip to content</a>
 <nav class="side-nav" id="sideNav" aria-label="Site"></nav>
-<script src="js/nav.js"></script>
+<script src="/js/nav.js"></script>
 
 <!-- DRILL-DOWN PANEL -->
 <div class="panel-overlay" id="panelOverlay"></div>
@@ -55,7 +55,7 @@
 <div class="dashboard">
   <header class="header">
     <div class="header-left">
-      <p class="header-title"><a href="index.html" style="color:inherit;text-decoration:none;">Clima<span>Lens</span></a></p>
+      <p class="header-title"><a href="/" style="color:inherit;text-decoration:none;">Clima<span>Lens</span></a></p>
     </div>
     <h1 class="page-title">History: climate trends &amp; polar vortex</h1>
     <div class="controls-bar">
@@ -87,7 +87,7 @@
     <span id="climateSectionTitle">Climate Trends</span>
     <span style="font-family:'DM Mono',monospace;font-size:11px;font-weight:400;letter-spacing:1px;color:var(--text-muted);margin-left:10px;text-transform:uppercase;">1981 – present · MERRA-2 / NASA</span>
   </h2>
-  <div class="chart-subtitle section-desc">This data shows long-term climate trends across the selected area. When a season feels unseasonably warm or cold, these trends are the wider context, and a single extreme event often makes more sense against them.</div>
+  <div class="chart-subtitle section-desc" id="climateDesc">This data shows long-term climate trends across the selected area. When a season feels unseasonably warm or cold, these trends are the wider context, and a single extreme event often makes more sense against them.</div>
   <div class="climate-section">
     <div id="climatePrompt" style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:40px;text-align:center;margin-bottom:0;">
       <div id="climateLoading" style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);">Loading climate data&hellip; this may take a moment</div>
@@ -112,6 +112,23 @@
       </div>
     </div>
   </div>
+  <!-- Records and typical year for the selected city: filled by js/city-summary.js,
+       server-rendered on /history/<city> by functions/history/[city].js -->
+  <div id="cityYear" hidden>
+    <h3 class="chart-title extremes-title">Records since 1981</h3>
+    <div class="climate-stats-row" id="extremesRow"></div>
+    <p class="extremes-note">From NASA's MERRA-2 reanalysis. Each value is an average over an area about 50&nbsp;km across, so local weather stations recorded higher extremes on the same days. Wind is the strongest hourly average, not a gust; snow is estimated from snowfall water.</p>
+    <div class="chart-card full-width normals-card">
+      <div class="chart-header">
+        <div>
+          <h3 class="chart-title" id="normalsTitle">A typical year</h3>
+          <div class="chart-subtitle" id="normalsSub">Monthly averages · NASA POWER (MERRA-2)</div>
+        </div>
+      </div>
+      <div class="normals-scroll" id="normalsTable"></div>
+    </div>
+  </div>
+
   <div class="page-cta">
     <p class="page-cta-text">What's driving these changes? Explore sea surface temperature and polar ice coverage.</p>
     <a href="/sea.html" class="page-cta-btn">Explore sea data →</a>
@@ -321,19 +338,20 @@
   </footer>
 </div>
 
-<script src="js/config.js"></script>
-<script src="js/state.js"></script>
-<script src="js/weather-data.js"></script>
-<script src="js/dashboard.js"></script>
-<script src="js/panels.js"></script>
-<script src="js/climate.js"></script>
-<script src="js/range.js"></script>
-<script src="js/jet-stream.js"></script>
-<script src="js/polar-vortex.js"></script>
+<script src="/js/city-summary.js"></script>
+<script src="/js/config.js"></script>
+<script src="/js/state.js"></script>
+<script src="/js/weather-data.js"></script>
+<script src="/js/dashboard.js"></script>
+<script src="/js/panels.js"></script>
+<script src="/js/climate.js"></script>
+<script src="/js/range.js"></script>
+<script src="/js/jet-stream.js"></script>
+<script src="/js/polar-vortex.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-<script src="js/polar-vortex-map.js"></script>
-<script src="js/init-history.js"></script>
+<script src="/js/polar-vortex-map.js"></script>
+<script src="/js/init-history.js"></script>
 <script src="/js/cookies.js"></script>
-<script src="js/theme.js"></script>
+<script src="/js/theme.js"></script>
 </body>
 </html>

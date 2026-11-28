@@ -27,17 +27,17 @@
   };
 
   var PAGES = [
-    { href: 'index.html', label: 'Weather', short: 'Weather', icon: 'cloud-sun', sections: [
+    { href: '/index.html', label: 'Weather', short: 'Weather', icon: 'cloud-sun', sections: [
       ['section-forecast', 'Forecast'],
       ['section-map', 'Weather map'],
       ['section-aq', 'Air quality']
     ] },
-    { href: 'history.html', label: 'History', short: 'History', icon: 'chart-line', sections: [
+    { href: '/history.html', label: 'History', short: 'History', icon: 'chart-line', sections: [
       ['section-climate', 'Climate trends'],
       ['section-jetstream', 'Jet stream & vortex'],
       ['section-historical', 'Historical data']
     ] },
-    { href: 'sea.html', label: 'Sea', short: 'Sea', icon: 'water', sections: [
+    { href: '/sea.html', label: 'Sea', short: 'Sea', icon: 'water', sections: [
       ['section-water-level', 'Sea level'],
       ['section-sst', 'Surface temperature'],
       ['section-enso', 'El Niño'],
@@ -45,13 +45,13 @@
       ['section-currents-live', 'Ocean currents'],
       ['section-paleo', 'Paleocoastlines']
     ] },
-    { href: 'forest.html', label: 'Land Cover', short: 'Land', icon: 'tree', sections: [
+    { href: '/forest.html', label: 'Land Cover', short: 'Land', icon: 'tree', sections: [
       ['section-landcover', 'Current state'],
       ['section-landcover-change', 'Change 2001–2024'],
       ['section-grassland', 'Grassland']
     ] },
-    { href: 'footprint.html', label: 'Footprint', short: 'Footprint', icon: 'industry', sections: [] },
-    { href: 'about.html', label: 'About', short: 'About', icon: 'info-circle', sections: [] }
+    { href: '/footprint.html', label: 'Footprint', short: 'Footprint', icon: 'industry', sections: [] },
+    { href: '/about.html', label: 'About', short: 'About', icon: 'info-circle', sections: [] }
   ];
 
   var nav = document.getElementById('sideNav');
@@ -63,17 +63,19 @@
   }
   function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
 
-  // Cloudflare Pages serves /history for history.html, and / for index.html
-  var path = location.pathname.split('/').pop().replace(/\.html$/, '') || 'index';
+  // Cloudflare Pages serves /history for history.html, and / for index.html.
+  // City pages (/history/<city>) belong to History.
+  var path = /^\/history\//.test(location.pathname) ? 'history'
+    : location.pathname.split('/').pop().replace(/\.html$/, '') || 'index';
 
   // ── Render ────────────────────────────────────────────────────────────────
   var html = '<div class="sn-top">' +
-      '<a class="sn-logo" href="index.html"><img src="img/climalens.svg" width="32" height="32" alt="ClimaLens home"></a>' +
+      '<a class="sn-logo" href="/"><img src="/img/climalens.svg" width="32" height="32" alt="ClimaLens home"></a>' +
       '<button class="sn-close" type="button" aria-label="Close navigation">&#x2715;</button>' +
     '</div><ul class="sn-pages">';
 
   PAGES.forEach(function (p, i) {
-    var current = p.href.replace(/\.html$/, '') === path;
+    var current = p.href.replace(/^\//, '').replace(/\.html$/, '') === path;
     var has = p.sections.length > 0;
     var secId = 'sn-sec-' + i;
     html += '<li class="sn-item' + (current ? ' current' : '') + (current && has ? ' open' : '') + '">' +

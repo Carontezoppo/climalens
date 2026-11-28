@@ -9,25 +9,23 @@ function init() {
   const locationList      = document.getElementById('locationList');
   const locationNoResults = document.getElementById('locationNoResults');
 
+  // Each city has its own page (/history/<slug>), so choosing one navigates
+  // there rather than swapping the data in place: the URL, title and
+  // server-rendered summary then always match the city shown.
   function selectLocation(idx) {
-    currentLocation = LOCATIONS[idx];
-    localStorage.setItem('selectedLocationIdx', String(idx));
-    locationLabel.textContent = LOCATIONS[idx].name;
-    document.getElementById('climateSectionTitle').textContent = LOCATIONS[idx].name + ' — Climate Trends';
-    locationList.querySelectorAll('.location-option').forEach(el => {
-      const selected = +el.dataset.idx === idx;
-      el.classList.toggle('active', selected);
-      el.setAttribute('aria-selected', String(selected));
-    });
-    locationDropdown.classList.remove('open');
-    locationBtn.setAttribute('aria-expanded', 'false');
-    locationSearch.value = '';
-    filterLocations('');
-    const { startYr, startMo, endYr, endMo } = currentRange();
-    loadClimateData();
-    loadJetStreamData();
-    loadVortexData();
-    loadRange(startYr, startMo, endYr, endMo);
+    try { localStorage.setItem('selectedLocationIdx', String(idx)); } catch (e) {}
+    location.href = '/history/' + CitySummary.citySlug(LOCATIONS[idx].name);
+  }
+
+  // Records cards + typical-year table (already server-rendered on city pages;
+  // rendering again is harmless and covers the plain history.html)
+  function renderCityYear(normals) {
+    if (!normals || !normals.extremes) return;
+    document.getElementById('extremesRow').innerHTML  = CitySummary.extremesHTML(normals);
+    document.getElementById('normalsTable').innerHTML = CitySummary.normalsTableHTML(normals);
+    document.getElementById('normalsTitle').innerHTML = CitySummary.normalsTitle(currentLocation.name); // escaped HTML
+    document.getElementById('normalsSub').textContent = CitySummary.normalsSub(normals);
+    document.getElementById('cityYear').hidden = false;
   }
 
   locationList.setAttribute('role', 'listbox');
@@ -148,6 +146,7 @@ function init() {
   document.getElementById('climateSectionTitle').textContent = currentLocation.name + ' — Climate Trends';
   initClimate();
   loadClimateData();
+  loadNormals().then(renderCityYear).catch(() => {});
   loadJetStreamData();
   loadVortexData();
   loadRange(startYr, startMo, endYr, endMo);
