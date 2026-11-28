@@ -1646,15 +1646,16 @@
   font-family: 'DM Mono', monospace; font-size: 24px;
   font-weight: 500; letter-spacing: 3px; color: var(--text-primary);
 }
+/* All three Land page legends share one size: 12px, like the vortex map's key rows */
 .forest-legend {
-  display: flex; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 14px;
+  display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 14px;
 }
 .forest-legend-item {
-  display: flex; align-items: center; gap: 6px;
-  font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text-muted);
+  display: flex; align-items: center; gap: 10px;
+  font-size: 12px; color: var(--text-secondary);
 }
 .forest-legend-swatch {
-  width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0;
+  width: 14px; height: 14px; border-radius: 2px; flex-shrink: 0;
   border: 1px solid rgba(255,255,255,0.1);
 }
 /* ========= LAND COVER GLOBE ========= */
@@ -1669,12 +1670,8 @@
   .forest-map-wrap { height: 320px; }
 }
 
-/* In the side key the legend is a list, at the size of the vortex map's key rows */
-.vortex-map-side .forest-legend { flex-direction: column; gap: 8px; margin-bottom: 0; }
-.vortex-map-side .forest-legend-item {
-  font-family: inherit; font-size: 12px; color: var(--text-secondary); gap: 10px;
-}
-.vortex-map-side .forest-legend-swatch { width: 14px; height: 14px; }
+/* In the side key the legend is a list */
+.vortex-map-side .forest-legend { flex-direction: column; margin-bottom: 0; }
 
 /* Legend link to the Grassland section below (both land cover legends) */
 .section-link { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
@@ -1684,7 +1681,7 @@
    full strength, as in scripts/build_grassland_frames.py (on the map the
    colours also blend over the muted forest and cropland context) */
 .grass-ramp {
-  width: 36px; height: 12px; border-radius: 2px; flex-shrink: 0;
+  width: 36px; height: 14px; border-radius: 2px; flex-shrink: 0;
   border: 1px solid rgba(255,255,255,0.1);
 }
 .grass-ramp-nat  { background: linear-gradient(to right, #343946, #ffff4c); }
