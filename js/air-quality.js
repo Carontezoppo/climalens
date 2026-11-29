@@ -176,6 +176,9 @@ const AQI_BANDS = [
 const AQ_DAYS   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const AQ_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
+// Below this the band names move from the right margin into the bands
+const aqiNarrow = chart => chart.width < 600;
+
 function renderAqiChart(json) {
   const canvas = document.getElementById('aqiChart');
   if (!canvas) return;
@@ -219,10 +222,18 @@ function renderAqiChart(json) {
         ctx.fillRect(a.left, Math.max(top, a.top), a.right - a.left, bottom - Math.max(top, a.top));
         ctx.fillStyle = band[b.key];
         ctx.font = "10px 'DM Mono', monospace";
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        // In the right margin, so the line never runs through a label
-        ctx.fillText(b.label, a.right + 8, (Math.max(top, a.top) + bottom) / 2);
+        if (aqiNarrow(chart)) {
+          // Narrow screens: inside the band, top-right, so the plot gets the full width.
+          // Drawn before the line, so the line passes over a label rather than under it
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'top';
+          ctx.fillText(b.label, a.right - 6, Math.max(top, a.top) + 4);
+        } else {
+          // In the right margin, so the line never runs through a label
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(b.label, a.right + 8, (Math.max(top, a.top) + bottom) / 2);
+        }
       }
       const nx = x.getPixelForValue(nowIdx);
       ctx.strokeStyle = muted;
@@ -249,7 +260,8 @@ function renderAqiChart(json) {
     options: {
       responsive: true, maintainAspectRatio: false, animation: false,
       interaction: { mode: 'index', intersect: false },
-      layout: { padding: { right: peak > 100 ? 96 : 68 } }, // room for the band names
+      // Room for the band names in the right margin, except on narrow screens where they go inside the bands
+      layout: { padding: ({ chart }) => ({ right: aqiNarrow(chart) ? 0 : peak > 100 ? 96 : 68 }) },
       scales: {
         x: {
           grid: { display: false },
@@ -268,7 +280,6 @@ function renderAqiChart(json) {
           min: 0, max: yMax,
           grid: { color: grid },
           ticks: { stepSize: 20, font: { size: 11 } },
-          title: { display: true, text: 'AQI', font: { size: 11 } },
         },
       },
       plugins: {
