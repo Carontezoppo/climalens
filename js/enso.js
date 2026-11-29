@@ -59,6 +59,7 @@ function renderEnsoCard({ weekly, latest, oni }) {
     'NOAA CPC · weekly OISST v2.1 Niño 3.4 (5°N–5°S, 170°W–120°W) · ONI from ERSSTv5 · 1991–2020 baseline';
 
   renderEnsoSparkline(weekly, latest);
+  if (typeof ensoImpactsSetCurrent === 'function') ensoImpactsSetCurrent(oni.value);
 }
 
 function renderEnsoSparkline(weekly, latest) {

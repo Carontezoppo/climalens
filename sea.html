@@ -206,6 +206,47 @@
     <div class="wl-vital-source" id="ensoStatus">Loading…</div>
   </div>
 
+  <h3 class="chart-title enso-imp-title">What El Niño and La Niña usually do to rainfall</h3>
+  <div class="chart-subtitle section-desc">Coloured areas are where a season was clearly wetter or drier than usual during past events, 1951–2022. Click a city to see what usually happens there, and move the slider to change the season.</div>
+  <div class="wl-regional-wrap">
+    <div class="wl-regional-map-card">
+      <div class="wl-map-wrap enso-imp-map" id="ensoImpMap"></div>
+      <div class="wl-map-legend">
+        <div class="wl-legend-section">
+          <span class="wl-legend-section-label">Rainfall</span>
+          <span class="wl-legend-item"><span class="wl-legend-swatch enso-imp-swatch-wet"></span>Wetter than usual</span>
+          <span class="wl-legend-item"><span class="wl-legend-swatch enso-imp-swatch-dry"></span>Drier than usual</span>
+          <span class="wl-legend-item"><span class="enso-imp-dash"></span>7 in 10 events or more</span>
+        </div>
+        <div class="wl-legend-divider"></div>
+        <div class="wl-legend-section">
+          <span class="wl-legend-section-label">Cities</span>
+          <span class="wl-legend-item"><span class="wl-legend-dot enso-imp-dot-effect"></span>Clear effect</span>
+          <span class="wl-legend-item"><span class="wl-legend-dot enso-imp-dot-none"></span>No clear effect</span>
+        </div>
+      </div>
+    </div>
+    <div class="wl-regional-panel" id="ensoImpPanel" aria-live="polite">
+      <div class="wl-panel-placeholder">
+        <div class="wl-panel-placeholder-icon">◎</div>
+        <div>Click a city to see what El Niño and La Niña usually do to its rainfall</div>
+      </div>
+    </div>
+  </div>
+  <div class="sst-controls-card enso-imp-controls">
+    <div class="sst-top-row">
+      <div class="sst-date-display" id="ensoImpSeasonLabel">—</div>
+      <div class="currents-mode-bar" id="ensoImpPhaseBar" role="group" aria-label="Phase shown on the rainfall map">
+        <button class="currents-mode-btn active" type="button" data-phase="0" aria-pressed="true">El Niño</button>
+        <button class="currents-mode-btn" type="button" data-phase="1" aria-pressed="false">La Niña</button>
+      </div>
+    </div>
+    <input type="range" class="sst-slider" id="ensoImpSlider" min="0" max="11" step="1" value="0" aria-label="Season shown on the rainfall map">
+    <div class="sst-tick-row" id="ensoImpTicks"></div>
+    <p class="enso-imp-note">Only effects that held up across 1951–2022 are coloured. Elsewhere the pattern is too weak to tell from chance, or it's a dry season with too little rain to judge. Every event is different, so this is what usually happens, not a forecast.</p>
+    <div class="sst-source">IRI ENSO rainfall probabilities 1951–2022 (Lenssen, Goddard &amp; Mason 2020) · CRU TS rainfall · dry seasons from GPCC 1991–2020 · NOAA PSL · Imagery: Esri</div>
+  </div>
+
   <div class="section-sep"></div>
 
   <h2 class="section-title" id="section-polar-ice">
@@ -381,10 +422,12 @@
   </footer>
 </div>
 
+<script src="js/city-summary.js"></script>
 <script src="js/config.js"></script>
 <script src="js/state.js"></script>
 <script src="js/sst.js"></script>
 <script src="js/enso.js"></script>
+<script src="js/enso-impacts.js"></script>
 <script src="js/sea-ice.js"></script>
 <script src="js/currents-live.js"></script>
 <script src="js/water-level.js"></script>

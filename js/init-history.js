@@ -147,6 +147,15 @@ function init() {
   initClimate();
   loadClimateData();
   loadNormals().then(renderCityYear).catch(() => {});
+  Promise.all([
+    fetch('/data/enso-cities.json').then(r => r.json()),
+    fetch('/api/enso').then(r => r.json()),
+  ]).then(([all, enso]) => {
+    const text = CitySummary.ensoNowSentence(currentLocation.name, all[currentLocation.name], enso.oni && enso.oni.value);
+    if (!text) return;
+    document.getElementById('cityEnsoText').innerHTML = text; // escaped HTML
+    document.getElementById('cityEnso').hidden = false;
+  }).catch(() => {});
   loadJetStreamData();
   loadVortexData();
   loadRange(startYr, startMo, endYr, endMo);

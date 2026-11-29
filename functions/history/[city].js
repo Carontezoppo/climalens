@@ -11,13 +11,15 @@
  * entries, the same format warm-cache.sh relies on). Slugs and all summary
  * text come from js/city-summary.js, shared with the browser.
  * Data comes from the /api/climate and /api/normals handlers (KV-cached,
- * preloaded by warm-cache.sh). If either fails, the page is served without
+ * preloaded by warm-cache.sh), /api/enso for the current El Niño / La Niña
+ * phase, and the static data/enso-cities.json. If either fails, the page is served without
  * that part and the browser fills it in.
  */
 
 import '../../js/city-summary.js';
 import { onRequestGet as climateGet } from '../api/climate.js';
 import { onRequestGet as normalsGet } from '../api/normals.js';
+import { onRequestGet as ensoGet } from '../api/enso.js';
 
 const CS = globalThis.CitySummary;
 const ORIGIN = 'https://climalens.org';
@@ -34,10 +36,13 @@ export async function onRequestGet(context) {
     env, waitUntil,
   }).then(r => (r.ok ? r.json() : null)).catch(() => null);
 
-  const [page, climate, normals] = await Promise.all([
+  const [page, climate, normals, ensoCities, enso] = await Promise.all([
     env.ASSETS.fetch(new URL('/history', request.url)),
     api(climateGet, '/api/climate'),
     api(normalsGet, '/api/normals'),
+    env.ASSETS.fetch(new URL('/data/enso-cities.json', request.url))
+      .then(r => (r.ok ? r.json() : null)).catch(() => null),
+    ensoGet({ env, waitUntil }).then(r => (r.ok ? r.json() : null)).catch(() => null),
   ]);
   if (!page.ok) return page;
 
@@ -66,6 +71,12 @@ export async function onRequestGet(context) {
     .on('#climateSectionTitle', text(`${name} — Climate Trends`))
     .on('#locationSelectLabel', text(name));
   if (sentence) rw = rw.on('#climateDesc', html(sentence));
+  const ensoText = ensoCities && enso && enso.oni && CS.ensoNowSentence(name, ensoCities[name], enso.oni.value);
+  if (ensoText) {
+    rw = rw
+      .on('#cityEnsoText', html(ensoText))
+      .on('#cityEnso', { element: el => el.removeAttribute('hidden') });
+  }
   if (hasYear) {
     rw = rw
       .on('#extremesRow', html(CS.extremesHTML(normals)))

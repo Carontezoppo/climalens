@@ -35,6 +35,11 @@
     --sea: #38bdf8;
     --night-sky: #180E48;             /* moon-phase row; same in both themes */
     --moon-glow: rgba(230,221,221,0.55); /* moonlight, matches the icons' #E6DDDD disc */
+    /* El Niño / La Niña rainfall map (sea.html): drawn over dimmed satellite
+       imagery in both themes, like the sea level map, so defined here only */
+    --enso-wet:   #82ccf8;
+    --enso-dry:   #f5ac50;
+    --enso-none:  #d6dae4;   /* city with no clear effect */
     /* Sea-level cause badges (9px text: 4.5:1 on their own tinted pill) */
     --cause-subsidence: #fb923c;
     --cause-eustatic: #38bdf8;
@@ -1293,6 +1298,48 @@
     font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 0.5px;
     color: var(--text-muted); text-align: center; margin-top: 12px;
   }
+  /* EL NIÑO / LA NIÑA RAINFALL MAP (sea.html) — same layout as the sea level map
+     (.wl-* map card, legend, pulse markers, city panel) plus the SST controls card */
+  .enso-imp-title { margin: 28px 0 4px; }
+  .enso-imp-map .leaflet-tile-pane { filter: brightness(0.6) saturate(0.7); } /* dimmed so the areas read */
+  .enso-imp-controls { margin-bottom: 36px; }
+  .enso-imp-swatch-wet { background: color-mix(in srgb, var(--enso-wet) 45%, transparent); border: 1.5px solid var(--enso-wet); }
+  .enso-imp-swatch-dry { background: color-mix(in srgb, var(--enso-dry) 45%, transparent); border: 1.5px solid var(--enso-dry); }
+  .enso-imp-dash { width: 18px; border-top: 1.5px dashed var(--text-muted); flex-shrink: 0; }
+  .enso-imp-dot-effect { background: linear-gradient(90deg, var(--enso-dry) 50%, var(--enso-wet) 50%); border: 2px solid rgba(255,255,255,0.85); }
+  .enso-imp-dot-none { width: 7px; height: 7px; background: var(--enso-none); border: 1.5px solid rgba(0,0,0,0.5); }
+  /* Markers: the sea level pulse marker, coloured by the area the city is in */
+  .enso-mk-wet .wl-marker-dot { background: var(--enso-wet); box-shadow: 0 0 8px color-mix(in srgb, var(--enso-wet) 70%, transparent); }
+  .enso-mk-wet .wl-marker-ring { border-color: color-mix(in srgb, var(--enso-wet) 55%, transparent); }
+  .enso-mk-dry .wl-marker-dot { background: var(--enso-dry); box-shadow: 0 0 8px color-mix(in srgb, var(--enso-dry) 70%, transparent); }
+  .enso-mk-dry .wl-marker-ring { border-color: color-mix(in srgb, var(--enso-dry) 55%, transparent); }
+  .enso-mk-none .wl-marker-ring { display: none; }
+  .enso-mk-none .wl-marker-dot { width: 7px; height: 7px; background: var(--enso-none); border: 1.5px solid rgba(0,0,0,0.5); box-shadow: none; }
+  .wl-marker-wrap.enso-mk-wet.wl-marker-active .wl-marker-dot,
+  .wl-marker-wrap.enso-mk-dry.wl-marker-active .wl-marker-dot,
+  .wl-marker-wrap.enso-mk-none.wl-marker-active .wl-marker-dot { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,0.35); }
+  /* City panel */
+  .enso-imp-text { font-size: 14px; line-height: 1.55; color: var(--text-primary); margin: 14px 0 18px; }
+  .enso-imp-strip-label {
+    font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px;
+  }
+  .enso-imp-strip { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin-bottom: 6px; }
+  .enso-imp-strip button {
+    height: 22px; border-radius: 3px; border: 1px solid var(--border); padding: 0;
+    background: var(--bg-panel); cursor: pointer;
+  }
+  .enso-imp-strip button.wet { background: var(--enso-wet); border-color: var(--enso-wet); }
+  .enso-imp-strip button.dry { background: var(--enso-dry); border-color: var(--enso-dry); }
+  .enso-imp-strip button.selected { box-shadow: 0 0 0 2px var(--text-primary); }
+  .enso-imp-strip-months {
+    display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; text-align: center;
+    font-family: 'DM Mono', monospace; font-size: 9px; color: var(--text-muted); margin-bottom: 18px;
+  }
+  .enso-imp-link { font-size: 13px; color: var(--accent-text); text-decoration: none; margin-top: auto; }
+  .enso-imp-link:hover { text-decoration: underline; }
+  .enso-imp-note { font-size: 12px; line-height: 1.6; color: var(--text-muted); margin: 0; }
+
   /* OCEAN CURRENTS MAP */
   .currents-section { margin-bottom: 36px; }
   .currents-map-card {
@@ -1975,6 +2022,7 @@
   .wl-regional-wrap { flex-direction: column; }
   .wl-regional-panel { width: 100%; height: auto; }
   .wl-map-wrap { height: 450px; }
+  .wl-map-wrap.enso-imp-map { height: 340px; } /* the data stops at 72°N / 56°S: no need to show the poles */
 }
 
 /* ── Section separator ───────────────────────────────────────────────────────── */

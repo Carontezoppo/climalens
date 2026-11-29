@@ -91,6 +91,38 @@
     </table>`;
   }
 
+  // El Niño / La Niña rainfall sentences, from data/enso-cities.json
+  // (scripts/build_enso_impacts.py): 24 values per city, El Niño seasons 0–11
+  // then La Niña. Shared by the map panel on sea.html and the History pages,
+  // so both say the same thing for the same phase and season.
+  const ENSO_SEASONS = ['Dec–Feb', 'Jan–Mar', 'Feb–Apr', 'Mar–May', 'Apr–Jun', 'May–Jul',
+                        'Jun–Aug', 'Jul–Sep', 'Aug–Oct', 'Sep–Nov', 'Oct–Dec', 'Nov–Jan'];
+  const ENSO_PHASES = ['El Niño', 'La Niña'];
+  // The season starting this month (November → Nov–Jan): this month and the
+  // next two. What the map opens on, and what History pages describe
+  const ensoComingSeason = (date = new Date()) => (date.getUTCMonth() + 1) % 12;
+
+  function ensoSeasonSentence(name, phase, season, code) {
+    if (!code) return null;
+    const city = esc(shortName(name)), p = ENSO_PHASES[phase], s = ENSO_SEASONS[season];
+    if (code === 1) {
+      return `In past ${p} events, ${s} in ${city} was no more often wet or dry than in other years: ` +
+        '<strong>no clear effect</strong>.';
+    }
+    if (code === 2) return `${s} is a dry season in ${city}: too little rain falls to tell whether ${p} changes it.`;
+    const wetter = code < 130, n = Math.round((wetter ? code - 10 : code - 130) / 10);
+    return `In past ${p} events, ${s} in ${city} was <strong>${wetter ? 'wetter' : 'drier'} than usual ` +
+      `${n} times out of 10</strong>. In an average year that happens about 3 times out of 10.`;
+  }
+
+  // History pages: the current phase (ONI, NOAA's ±0.5 °C thresholds) and the coming season
+  function ensoNowSentence(name, codes, oni, date) {
+    if (!codes || typeof oni !== 'number') return null;
+    if (Math.abs(oni) < 0.5) return 'Neither El Niño nor La Niña is under way at the moment.';
+    const phase = oni > 0 ? 0 : 1, season = ensoComingSeason(date);
+    return `${ENSO_PHASES[phase]} is under way. ` + ensoSeasonSentence(name, phase, season, codes[phase * 12 + season]);
+  }
+
   const normalsTitle = name => `A typical year in ${esc(shortName(name))}`;
   const normalsSub = normals => normals && normals.period
     ? `Monthly averages ${normals.period.normals[0]}–${normals.period.normals[1]} · NASA POWER (MERRA-2)`
@@ -98,5 +130,6 @@
 
   globalThis.CitySummary = {
     citySlug, shortName, climateSentence, extremesHTML, normalsTableHTML, normalsTitle, normalsSub,
+    ENSO_SEASONS, ENSO_PHASES, ensoComingSeason, ensoSeasonSentence, ensoNowSentence,
   };
 })();

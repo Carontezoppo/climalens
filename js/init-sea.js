@@ -2,9 +2,9 @@
 
 function init() {
   // ── Currents colour-mode toggle ───────────────────────────────────────────
-  document.querySelectorAll('.currents-mode-btn').forEach(btn => {
+  document.querySelectorAll('#currentsModeBar .currents-mode-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.currents-mode-btn').forEach(b => {
+      document.querySelectorAll('#currentsModeBar .currents-mode-btn').forEach(b => {
         b.classList.remove('active');
         b.setAttribute('aria-pressed', 'false');
       });
@@ -21,6 +21,7 @@ function init() {
   setTimeout(initWaterLevelSection, 0);
   setTimeout(fetchSSTGlobalTrend, 0);
   setTimeout(fetchEnso, 0);
+  setTimeout(initEnsoImpacts, 0);
   setTimeout(initSSTMap, 0);
   setTimeout(loadSeaIceData, 0);
   setTimeout(initLiveCurrentsMap, 0);
