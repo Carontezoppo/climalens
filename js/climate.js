@@ -76,15 +76,12 @@ function processClimateData(json) {
   };
 }
 
+// Bars use the theme's anomaly colours; a bigger anomaly is more opaque
 function climateAnomalyColor(v) {
-  const t = Math.max(-1, Math.min(1, v / 1.5));
-  if (t >= 0) {
-    const r = 255, g = Math.round(80*(1-t)), b = Math.round(80*(1-t));
-    return `rgba(${r},${g},${b},${(0.45 + t*0.5).toFixed(2)})`;
-  } else {
-    const r = Math.round(50*(1+t)), g = Math.round(120*(1+t)), b = 235;
-    return `rgba(${r},${g},${b},${(0.45 + (-t)*0.5).toFixed(2)})`;
-  }
+  const t   = Math.max(-1, Math.min(1, v / 1.5));
+  const hex = getComputedStyle(document.documentElement).getPropertyValue(t >= 0 ? '--anomaly-warm' : '--anomaly-cool').trim();
+  const n   = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${(0.45 + Math.abs(t) * 0.5).toFixed(2)})`;
 }
 
 function drawClimateStripes(years, anomalies) {
@@ -167,7 +164,7 @@ function renderClimateData(data) {
           label: 'Trend',
           data: trendLine,
           type: 'line',
-          borderColor: 'rgba(251,146,60,0.9)',
+          borderColor: getComputedStyle(document.documentElement).getPropertyValue('--temp-high-chart').trim(),
           backgroundColor: 'transparent',
           borderWidth: 2.5,
           pointRadius: 0,
