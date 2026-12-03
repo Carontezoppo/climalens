@@ -13,31 +13,32 @@ async function fetchForecast() {
   return json;
 }
 
-// MET Norway only marks day/night on symbols that have both variants
-// (partlycloudy_night, clearsky_day…). Suffix-less symbols (cloudy, rain, fog…)
-// carry no day/night information, so for those `utcTime` (an hourly
-// "YYYY-MM-DDTHH:MM" UTC timestamp) is checked against the actual sunset.
-function weatherIcon(sym, utcTime) {
-  const suffixed = !!sym && /_(day|night|polartwilight)$/.test(sym);
-  const night    = suffixed ? !sym.endsWith('_day') : !!utcTime && isSunDown(utcTime);
-  const n         = night ? '_night' : '';
+// Condition → icon file (without .svg). Conditions come from /api/forecast,
+// which translates each provider's codes into this shared list. A condition
+// without its own icon yet borrows the closest one (sleet showers → Sleet):
+// when the icon is drawn, only this line changes.
+const CONDITION_ICONS = {
+  clear:         'Clear',
+  partly_cloudy: 'Partly_cloudy',
+  overcast:      'Overcast',
+  fog:           'Fog',
+  drizzle:       'Drizzle',
+  rain:          'Rain',
+  showers:       'Showers',
+  sleet:         'Sleet',
+  sleet_showers: 'Sleet',
+  snow:          'Snow',
+  snow_showers:  'Snow_showers',
+  thunderstorm:  'Thunderstorm',
+};
 
-  if (!sym)                                            return { icon: `weather_icon/Overcast${n}.svg`,        label: 'Cloudy' };
-  if (sym.includes('thunder'))                         return { icon: `weather_icon/Thunderstorm${n}.svg`,    label: 'Thunderstorm' };
-  if (sym.includes('snow') && sym.includes('shower'))  return { icon: `weather_icon/Snow_showers${n}.svg`,   label: 'Snow showers' };
-  if (sym.includes('snow'))                            return { icon: `weather_icon/Snow${n}.svg`,            label: 'Snow' };
-  if (sym.includes('sleet'))                           return { icon: `weather_icon/Sleet${n}.svg`,           label: 'Sleet' };
-  if (sym.includes('shower'))                          return { icon: `weather_icon/Showers${n}.svg`,         label: 'Showers' };
-  if (sym.startsWith('lightrain'))                     return { icon: `weather_icon/Drizzle${n}.svg`,         label: 'Drizzle' };
-  if (sym.includes('rain'))                            return { icon: `weather_icon/Rain${n}.svg`,            label: 'Rain' };
-  if (sym.startsWith('fog'))                           return { icon: `weather_icon/Fog${n}.svg`,             label: 'Fog' };
-  if (sym.startsWith('cloudy'))                        return { icon: `weather_icon/Overcast${n}.svg`,        label: 'Overcast' };
-  if (night) {
-    if (sym.startsWith('clearsky'))                    return { icon: 'weather_icon/Clear_night.svg',          label: 'Clear night' };
-                                                       return { icon: 'weather_icon/Partly_cloudy_night.svg', label: 'Partly cloudy' };
-  }
-  if (sym.startsWith('clearsky'))                      return { icon: 'weather_icon/Clear.svg',                label: 'Clear' };
-                                                       return { icon: 'weather_icon/Partly_cloudy.svg',       label: 'Partly cloudy' };
+// isDay is 1/0 when the provider says so, null when it doesn't (MET Norway's
+// cloudy, rain, fog… carry no day/night). Then `utcTime` (an hourly
+// "YYYY-MM-DDTHH:MM" UTC timestamp) is checked against the actual sunset.
+function weatherIcon(condition, label, isDay, utcTime) {
+  const night = isDay != null ? !isDay : !!utcTime && isSunDown(utcTime);
+  const file  = CONDITION_ICONS[condition] || 'Overcast';
+  return { icon: `weather_icon/${file}${night ? '_night' : ''}.svg`, label: label || 'Cloudy' };
 }
 
 let forecastChartInstance = null;
@@ -55,7 +56,7 @@ function renderForecast(json, normals) {
     const d = new Date(date + 'T12:00:00');
     const isToday = date === today;
     const name = isToday ? 'Today' : `${dayNames[d.getDay()]} ${d.getDate()}`;
-    const { icon, label } = weatherIcon((daily.symbol_code[i] || '').replace(/_night|_polartwilight/g, ''));
+    const { icon, label } = weatherIcon(daily.condition[i], daily.condition_label[i], 1);
     const precip = daily.precipitation_sum[i];
     const wind = daily.wind_speed_10m_max[i];
     strip += `
@@ -176,7 +177,7 @@ function renderHourlyStrip(dayIdx) {
     const hour    = +hourly.time[i].slice(11, 13);
     const timeStr = new Date(hourly.time[i] + ':00Z').toLocaleTimeString('en-GB', { timeZone: currentLocation.tz, hour: '2-digit', minute: '2-digit', hour12: false });
     const isNow   = isToday && hour === currentHour;
-    const { icon, label } = weatherIcon(hourly.symbol_code[i], hourly.time[i]);
+    const { icon, label } = weatherIcon(hourly.condition[i], hourly.condition_label[i], hourly.is_day[i], hourly.time[i]);
     const temp    = Math.round(hourly.temperature_2m[i]);
     const precip  = hourly.precipitation[i];
     const wind    = Math.round(hourly.wind_speed_10m[i]);
@@ -355,7 +356,9 @@ async function loadNormals() {
 async function loadForecast() {
   const container = document.getElementById('forecastContent');
   container.innerHTML = '<div class="forecast-loading"><div class="forecast-spinner"></div></div>';
-  const cacheKey = `forecast_met_${currentLocation.lat}_${currentLocation.lon}`;
+  // v2: conditions instead of MET Norway symbols. Bump whenever the response shape
+  // changes: a returning visitor's older cached copy would lack the new fields
+  const cacheKey = `forecast_v2_${currentLocation.lat}_${currentLocation.lon}`;
   try {
     const forecastPromise = (async () => {
       const cached = localStorage.getItem(cacheKey);

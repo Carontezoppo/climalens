@@ -237,7 +237,7 @@ function showForecastDrill(dayIdx) {
   const today = new Date().toISOString().slice(0, 10);
   const dayLabel = date === today ? 'Today' : dayNames[d.getDay()];
   const dateLabel = d.toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
-  const { icon, label } = weatherIcon((daily.symbol_code[dayIdx] || '').replace(/_night|_polartwilight/g, ''));
+  const { icon, label } = weatherIcon(daily.condition[dayIdx], daily.condition_label[dayIdx], 1);
 
   // Extract the 24 hourly indices for this date
   const hIdx = hourly.time.reduce((acc, t, i) => {
@@ -250,7 +250,6 @@ function showForecastDrill(dayIdx) {
   const hPrecip = hIdx.map(i => hourly.precipitation[i]);
   const hWind   = hIdx.map(i => hourly.wind_speed_10m[i]);
   const hHumid  = hIdx.map(i => hourly.relative_humidity_2m[i]);
-  const hCode   = hIdx.map(i => hourly.symbol_code[i]);
 
   panelBreadcrumb.innerHTML =
     `<span class="crumb" onclick="closePanel()">Overview</span>
@@ -265,9 +264,9 @@ function showForecastDrill(dayIdx) {
 
   let h = '<div class="panel-animate">';
   h += `<div class="panel-metric-header">
-    <div class="panel-metric-icon" style="background:rgba(99,102,241,0.12);"><img src="${icon}" alt="${label}" title="${label}"></div>
+    <div class="panel-metric-icon" style="background:rgba(99,102,241,0.12);"><img src="${icon}" alt=""></div>
     <div>
-      <div class="panel-metric-name">${dayLabel}</div>
+      <div class="panel-metric-name">${dayLabel} · ${label}</div>
       <div class="panel-metric-range">${dateLabel} · Hourly breakdown</div>
     </div></div>`;
 
@@ -288,12 +287,12 @@ function showForecastDrill(dayIdx) {
 
   // Hourly table
   h += '<div class="panel-hint">Hour-by-hour breakdown</div>';
-  h += '<table class="daily-table"><thead><tr><th>Time</th><th>Conditions</th><th>Temp °C</th><th>Rain (mm)</th><th>Wind (km/h)</th><th>Humidity (%)</th></tr></thead><tbody>';
+  h += '<table class="daily-table"><thead><tr><th>Time</th><th class="cond-cell">Conditions</th><th>Temp °C</th><th>Rain (mm)</th><th>Wind (km/h)</th><th>Humidity (%)</th></tr></thead><tbody>';
   hIdx.forEach((_, j) => {
-    const { icon: hIcon, label: hLabel } = weatherIcon(hCode[j], hourly.time[hIdx[j]]);
+    const { icon: hIcon, label: hLabel } = weatherIcon(hourly.condition[hIdx[j]], hourly.condition_label[hIdx[j]], hourly.is_day[hIdx[j]], hourly.time[hIdx[j]]);
     h += `<tr>
       <td>${hLabels[j]}</td>
-      <td style="text-align:center"><img src="${hIcon}" alt="${hLabel}" title="${hLabel}" style="width:18px;height:18px;vertical-align:middle;"></td>
+      <td class="cond-cell"><span><img src="${hIcon}" alt="">${hLabel}</span></td>
       <td style="color:${hTemp[j] >= 15 ? 'var(--temp-high)' : hTemp[j] <= 5 ? 'var(--temp-low)' : 'var(--text-primary)'}">${hTemp[j].toFixed(1)}</td>
       <td style="color:var(--rain)">${hPrecip[j] > 0 ? hPrecip[j].toFixed(1) : '—'}</td>
       <td style="color:var(--wind)">${Math.round(hWind[j])}</td>

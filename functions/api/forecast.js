@@ -3,7 +3,11 @@
  *
  * Proxies MET Norway locationforecast/2.0/compact (ECMWF-based, global, ~9 days).
  * Transforms the timeseries into daily + hourly arrays matching the shape the
- * frontend expects, with symbol_code (MET Norway string) instead of WMO integer codes.
+ * frontend expects. MET Norway's symbol codes are translated here into
+ * ClimaLens conditions (see MET_SYMBOLS), so the frontend never sees a
+ * provider's codes: `condition` picks the icon, `condition_label` carries the
+ * intensity ("Light rain showers"), `is_day` is 1/0 where the symbol says so
+ * and null where it doesn't (the browser then checks the sunset).
  *
  * Wind speed: converted from m/s to km/h.
  * Daily symbol: entry closest to 12:00 UTC per day.
@@ -15,6 +19,67 @@
 const MET_URL  = 'https://api.met.no/weatherapi/locationforecast/2.0/compact';
 const CACHE_TTL = 60 * 60; // 1 hour
 
+// MET Norway symbol (without _day / _night / _polartwilight) → [condition, label].
+// The condition is the type of weather and picks the icon; the label keeps the
+// intensity. Conditions are shared by every provider, so adding a source means
+// adding its own table, not touching the frontend. Two spellings below
+// ("lightssleet…", "lightssnow…") are MET Norway's own typos and must stay.
+// Full list: https://api.met.no/weatherapi/weathericon/2.0/documentation
+const MET_SYMBOLS = {
+  clearsky:                       ['clear',         'Clear'],
+  fair:                           ['partly_cloudy', 'Mostly clear'],
+  partlycloudy:                   ['partly_cloudy', 'Partly cloudy'],
+  cloudy:                         ['overcast',      'Cloudy'],
+  fog:                            ['fog',           'Fog'],
+
+  lightrain:                      ['drizzle',       'Light rain'],
+  rain:                           ['rain',          'Rain'],
+  heavyrain:                      ['rain',          'Heavy rain'],
+  lightrainshowers:               ['showers',       'Light rain showers'],
+  rainshowers:                    ['showers',       'Rain showers'],
+  heavyrainshowers:               ['showers',       'Heavy rain showers'],
+
+  lightsleet:                     ['sleet',         'Light sleet'],
+  sleet:                          ['sleet',         'Sleet'],
+  heavysleet:                     ['sleet',         'Heavy sleet'],
+  lightsleetshowers:              ['sleet_showers', 'Light sleet showers'],
+  sleetshowers:                   ['sleet_showers', 'Sleet showers'],
+  heavysleetshowers:              ['sleet_showers', 'Heavy sleet showers'],
+
+  lightsnow:                      ['snow',          'Light snow'],
+  snow:                           ['snow',          'Snow'],
+  heavysnow:                      ['snow',          'Heavy snow'],
+  lightsnowshowers:               ['snow_showers',  'Light snow showers'],
+  snowshowers:                    ['snow_showers',  'Snow showers'],
+  heavysnowshowers:               ['snow_showers',  'Heavy snow showers'],
+
+  lightrainandthunder:            ['thunderstorm',  'Light rain and thunder'],
+  rainandthunder:                 ['thunderstorm',  'Rain and thunder'],
+  heavyrainandthunder:            ['thunderstorm',  'Heavy rain and thunder'],
+  lightrainshowersandthunder:     ['thunderstorm',  'Light rain showers and thunder'],
+  rainshowersandthunder:          ['thunderstorm',  'Rain showers and thunder'],
+  heavyrainshowersandthunder:     ['thunderstorm',  'Heavy rain showers and thunder'],
+  lightsleetandthunder:           ['thunderstorm',  'Light sleet and thunder'],
+  sleetandthunder:                ['thunderstorm',  'Sleet and thunder'],
+  heavysleetandthunder:           ['thunderstorm',  'Heavy sleet and thunder'],
+  lightssleetshowersandthunder:   ['thunderstorm',  'Light sleet showers and thunder'],
+  sleetshowersandthunder:         ['thunderstorm',  'Sleet showers and thunder'],
+  heavysleetshowersandthunder:    ['thunderstorm',  'Heavy sleet showers and thunder'],
+  lightsnowandthunder:            ['thunderstorm',  'Light snow and thunder'],
+  snowandthunder:                 ['thunderstorm',  'Snow and thunder'],
+  heavysnowandthunder:            ['thunderstorm',  'Heavy snow and thunder'],
+  lightssnowshowersandthunder:    ['thunderstorm',  'Light snow showers and thunder'],
+  snowshowersandthunder:          ['thunderstorm',  'Snow showers and thunder'],
+  heavysnowshowersandthunder:     ['thunderstorm',  'Heavy snow showers and thunder'],
+};
+
+function metCondition(sym) {
+  const [base, period] = sym.split('_');
+  const [condition, label] = MET_SYMBOLS[base] ?? ['overcast', 'Cloudy'];
+  // polartwilight = sun just below the horizon: shown as night, as before
+  return { condition, label, isDay: period === 'day' ? 1 : period ? 0 : null };
+}
+
 export async function onRequestGet({ request, env, waitUntil }) {
   try {
     const url = new URL(request.url);
@@ -25,7 +90,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
 
     const latN = parseFloat(lat).toFixed(4);
     const lonN = parseFloat(lon).toFixed(4);
-    const cacheKey = `forecast_met_${latN}_${lonN}_${hourKey()}`;
+    const cacheKey = `forecast_met_v2_${latN}_${lonN}_${hourKey()}`;
 
     if (env.CLIMATE_CACHE) {
       const cached = await env.CLIMATE_CACHE.get(cacheKey);
@@ -83,7 +148,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
 
     const daily = {
       time:               days,
-      symbol_code:        [],
+      condition:          [],
+      condition_label:    [],
       temperature_2m_max: [],
       temperature_2m_min: [],
       precipitation_sum:  [],
@@ -95,7 +161,10 @@ export async function onRequestGet({ request, env, waitUntil }) {
 
       // Symbol: entry closest to 12:00 UTC (= daytime representative)
       const noon = de.reduce((best, e) => Math.abs(e.hour - 12) < Math.abs(best.hour - 12) ? e : best);
-      daily.symbol_code.push(noon.sym);
+      // Always drawn as a day icon, so is_day isn't sent for days
+      const c = metCondition(noon.sym);
+      daily.condition.push(c.condition);
+      daily.condition_label.push(c.label);
 
       // Temperature: combine instant readings with next_6h max/min for accuracy
       const temps = de.map(e => e.temp);
@@ -112,9 +181,12 @@ export async function onRequestGet({ request, env, waitUntil }) {
     const cutoff = days[days.length - 1];
     const hourlyEntries = entries.filter(e => e.date <= cutoff);
 
+    const hourlyConds = hourlyEntries.map(e => metCondition(e.sym));
     const hourly = {
       time:                 hourlyEntries.map(e => e.timeStr),
-      symbol_code:          hourlyEntries.map(e => e.sym),
+      condition:            hourlyConds.map(c => c.condition),
+      condition_label:      hourlyConds.map(c => c.label),
+      is_day:               hourlyConds.map(c => c.isDay),
       temperature_2m:       hourlyEntries.map(e => e.temp),
       precipitation:        hourlyEntries.map(e => +e.precip.toFixed(1)),
       wind_speed_10m:       hourlyEntries.map(e => +e.wind.toFixed(1)),

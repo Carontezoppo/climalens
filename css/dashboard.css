@@ -1088,6 +1088,10 @@
   }
   .daily-table tbody td:first-child { text-align: left; color: var(--text-primary); font-weight: 500; }
   .daily-table tbody tr:hover td { background: rgba(255,255,255,0.015); }
+  /* Forecast hourly table: icon + condition text, left-aligned like the time column */
+  .daily-table .cond-cell { text-align: left; }
+  .daily-table tbody td.cond-cell span { display: inline-flex; align-items: center; gap: 8px; }
+  .daily-table .cond-cell img { width: 18px; height: 18px; flex-shrink: 0; }
 
   /* RESPONSIVE */
 
