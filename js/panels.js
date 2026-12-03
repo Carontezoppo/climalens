@@ -234,14 +234,14 @@ function showForecastDrill(dayIdx) {
   const date   = daily.time[dayIdx];
   const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   const d = new Date(date + 'T12:00:00');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = cityToday();
   const dayLabel = date === today ? 'Today' : dayNames[d.getDay()];
   const dateLabel = d.toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
   const { icon, label } = weatherIcon(daily.condition[dayIdx], daily.condition_label[dayIdx], 1);
 
   // Extract the 24 hourly indices for this date
-  const hIdx = hourly.time.reduce((acc, t, i) => {
-    if (t.startsWith(date)) acc.push(i);
+  const hIdx = hourly.local_date.reduce((acc, d, i) => {
+    if (d === date) acc.push(i);
     return acc;
   }, []);
 

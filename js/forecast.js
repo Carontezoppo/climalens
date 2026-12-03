@@ -3,7 +3,7 @@
 // FORECAST
 // ============================================================
 async function fetchForecast() {
-  const res = await fetch(`/api/forecast?lat=${currentLocation.lat}&lon=${currentLocation.lon}`);
+  const res = await fetch(`/api/forecast?lat=${currentLocation.lat}&lon=${currentLocation.lon}&tz=${encodeURIComponent(currentLocation.tz)}`);
   const text = await res.text();
   let json;
   try { json = JSON.parse(text); } catch {
@@ -41,6 +41,12 @@ function weatherIcon(condition, label, isDay, utcTime) {
   return { icon: `weather_icon/${file}${night ? '_night' : ''}.svg`, label: label || 'Cloudy' };
 }
 
+// Today's date (YYYY-MM-DD) on the selected city's clock: forecast days follow
+// the city's local day, not UTC or the visitor's own zone.
+function cityToday() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: currentLocation.tz });
+}
+
 let forecastChartInstance = null;
 let forecastData = null; // stored for drill-down access
 
@@ -48,7 +54,7 @@ function renderForecast(json, normals) {
   forecastData = json;
   const daily = json.daily;
   const container = document.getElementById('forecastContent');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = cityToday();
   const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
   let strip = '<div class="forecast-strip">';
@@ -151,9 +157,8 @@ function renderHourlyStrip(dayIdx) {
   const daily  = forecastData.daily;
   const hourly = forecastData.hourly;
   const date   = daily.time[dayIdx];
-  const today  = new Date().toISOString().slice(0, 10);
-  const isToday = date === today;
-  const currentHour = isToday ? new Date().getUTCHours() : -1;
+  const isToday = date === cityToday();
+  const nowHour = new Date().toISOString().slice(0, 13); // UTC, like hourly.time
   const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   const d = new Date(date + 'T12:00:00');
   const dayLabel = isToday ? 'Today' : dayNames[d.getDay()];
@@ -167,16 +172,15 @@ function renderHourlyStrip(dayIdx) {
   const detailBtn = document.getElementById('hourlyDetailBtn');
   if (detailBtn) detailBtn.onclick = () => showForecastDrill(dayIdx);
 
-  const hIdx = hourly.time.reduce((acc, t, i) => {
-    if (t.startsWith(date)) acc.push(i);
+  const hIdx = hourly.local_date.reduce((acc, d, i) => {
+    if (d === date) acc.push(i);
     return acc;
   }, []);
 
   let html = '';
   hIdx.forEach(i => {
-    const hour    = +hourly.time[i].slice(11, 13);
     const timeStr = new Date(hourly.time[i] + ':00Z').toLocaleTimeString('en-GB', { timeZone: currentLocation.tz, hour: '2-digit', minute: '2-digit', hour12: false });
-    const isNow   = isToday && hour === currentHour;
+    const isNow   = isToday && hourly.time[i].startsWith(nowHour);
     const { icon, label } = weatherIcon(hourly.condition[i], hourly.condition_label[i], hourly.is_day[i], hourly.time[i]);
     const temp    = Math.round(hourly.temperature_2m[i]);
     const precip  = hourly.precipitation[i];
@@ -356,17 +360,17 @@ async function loadNormals() {
 async function loadForecast() {
   const container = document.getElementById('forecastContent');
   container.innerHTML = '<div class="forecast-loading"><div class="forecast-spinner"></div></div>';
-  // v2: conditions instead of MET Norway symbols. Bump whenever the response shape
+  // v3: adds local_date (days on the city's clock). Bump whenever the response shape
   // changes: a returning visitor's older cached copy would lack the new fields
-  const cacheKey = `forecast_v2_${currentLocation.lat}_${currentLocation.lon}`;
+  const cacheKey = `forecast_v3_${currentLocation.lat}_${currentLocation.lon}`;
   try {
     const forecastPromise = (async () => {
       const cached = localStorage.getItem(cacheKey);
       if (cached) {
         const { ts, data } = JSON.parse(cached);
         // Elapsed check alone isn't enough to guarantee a same-day refetch
-        // after a long-lived tab, so also require the cached UTC date to match today's.
-        const sameDay = new Date(ts).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10);
+        // after a long-lived tab, so also require the cached day (city's clock) to match today's.
+        const sameDay = new Date(ts).toLocaleDateString('en-CA', { timeZone: currentLocation.tz }) === cityToday();
         if (sameDay && Date.now() - ts < 60 * 60 * 1000) return data;
       }
       const json = await fetchForecast();

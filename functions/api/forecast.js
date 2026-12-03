@@ -1,5 +1,5 @@
 /**
- * GET /api/forecast?lat=XX&lon=YY
+ * GET /api/forecast?lat=XX&lon=YY&tz=Europe/London
  *
  * Proxies MET Norway locationforecast/2.0/compact (ECMWF-based, global, ~9 days).
  * Transforms the timeseries into daily + hourly arrays matching the shape the
@@ -9,8 +9,12 @@
  * intensity ("Light rain showers"), `is_day` is 1/0 where the symbol says so
  * and null where it doesn't (the browser then checks the sunset).
  *
+ * Days follow the city's own clock (`tz`, an IANA zone; UTC if omitted), so
+ * "Sunday" in Sydney is Sydney's Sunday. Hourly `time` stays in UTC; each
+ * hour's local day is in `local_date`.
+ *
  * Wind speed: converted from m/s to km/h.
- * Daily symbol: entry closest to 12:00 UTC per day.
+ * Daily condition: summarised from the day's local daytime hours (daySummary).
  * Hourly resolution: true hourly for first ~48 h, 6-hourly thereafter.
  *
  * KV binding: CLIMATE_CACHE · TTL: 1 hour
@@ -73,6 +77,39 @@ const MET_SYMBOLS = {
   heavysnowshowersandthunder:     ['thunderstorm',  'Heavy snow showers and thunder'],
 };
 
+// How each day is summarised: from the hours between 06:00 and 18:00 local
+// (each forecast step weighted by the hours it covers: 1, or 6 further out).
+// Precipitation of 2 hours or more beats dry weather, so a dry morning doesn't
+// hide an afternoon of rain; thunder of 2 hours or more beats other rain.
+// Otherwise the condition that lasts longest wins; ties go to the more
+// significant one (later in RANK). A day with no daytime hours left (today,
+// in the evening) is summarised from the hours it has.
+const PRECIP = new Set(['drizzle', 'rain', 'showers', 'sleet', 'sleet_showers', 'snow', 'snow_showers', 'thunderstorm']);
+const RANK = ['clear', 'partly_cloudy', 'overcast', 'fog', 'drizzle', 'showers', 'rain',
+              'sleet_showers', 'sleet', 'snow_showers', 'snow', 'thunderstorm'];
+const DAY_START = 6, DAY_END = 18;
+
+function daySummary(de) {
+  let pool = de.map(e => ({ c: metCondition(e.sym), h: Math.max(0, Math.min(e.hour + e.dur, DAY_END) - Math.max(e.hour, DAY_START)) }))
+               .filter(x => x.h > 0);
+  if (!pool.length) pool = de.map(e => ({ c: metCondition(e.sym), h: e.dur }));
+
+  const hours = {};
+  for (const { c, h } of pool) hours[c.condition] = (hours[c.condition] ?? 0) + h;
+
+  const wet = Object.keys(hours).filter(c => PRECIP.has(c) && hours[c] >= 2);
+  const dry = Object.keys(hours).filter(c => !PRECIP.has(c));
+  const candidates = hours.thunderstorm >= 2 ? ['thunderstorm'] : wet.length ? wet : dry.length ? dry : Object.keys(hours);
+  const condition = candidates.reduce((a, b) =>
+    hours[b] > hours[a] || (hours[b] === hours[a] && RANK.indexOf(b) > RANK.indexOf(a)) ? b : a);
+
+  // Label: the intensity that lasts longest within the chosen condition
+  const labels = {};
+  for (const { c, h } of pool) if (c.condition === condition) labels[c.label] = (labels[c.label] ?? 0) + h;
+  const label = Object.keys(labels).reduce((a, b) => labels[b] > labels[a] ? b : a);
+  return { condition, label };
+}
+
 function metCondition(sym) {
   const [base, period] = sym.split('_');
   const [condition, label] = MET_SYMBOLS[base] ?? ['overcast', 'Cloudy'];
@@ -88,9 +125,18 @@ export async function onRequestGet({ request, env, waitUntil }) {
 
     if (!lat || !lon) return json({ error: 'lat and lon query parameters are required' }, 400);
 
+    const tz = url.searchParams.get('tz') || 'UTC';
+    let localParts;
+    try {
+      const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      localParts = d => Object.fromEntries(fmt.formatToParts(d).map(p => [p.type, p.value]));
+    } catch {
+      return json({ error: `Unknown time zone: ${tz}` }, 400);
+    }
+
     const latN = parseFloat(lat).toFixed(4);
     const lonN = parseFloat(lon).toFixed(4);
-    const cacheKey = `forecast_met_v2_${latN}_${lonN}_${hourKey()}`;
+    const cacheKey = `forecast_met_v2_${latN}_${lonN}_${tz}_${hourKey()}`;
 
     if (env.CLIMATE_CACHE) {
       const cached = await env.CLIMATE_CACHE.get(cacheKey);
@@ -112,8 +158,9 @@ export async function onRequestGet({ request, env, waitUntil }) {
     const entries = [];
     for (const entry of timeseries) {
       const t    = entry.time;              // "2024-01-01T12:00:00Z"
-      const date = t.slice(0, 10);          // "2024-01-01"
-      const hour = parseInt(t.slice(11, 13), 10);
+      const lp   = localParts(new Date(t));
+      const date = `${lp.year}-${lp.month}-${lp.day}`;   // the city's local day
+      const hour = +lp.hour + lp.minute / 60;            // local, fractional for zones like +05:30
       const inst = entry.data.instant.details;
       const n1   = entry.data.next_1_hours;
       const n6   = entry.data.next_6_hours;
@@ -125,6 +172,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
         date,
         timeStr: t.slice(0, 16),  // "2024-01-01T12:00"
         hour,
+        dur:     n1 ? 1 : 6,       // hours this step's symbol and precip cover
         temp:    inst.air_temperature,
         wind:    (inst.wind_speed ?? 0) * 3.6,
         humid:   inst.relative_humidity ?? 0,
@@ -139,7 +187,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
 
     if (!entries.length) return json({ error: 'No usable forecast data in MET Norway response' }, 503);
 
-    // Group by date, take first 7 complete days
+    // Group by local date, take the first 9 days (today is partial)
     const dayMap = {};
     for (const e of entries) {
       (dayMap[e.date] ??= []).push(e);
@@ -159,10 +207,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
     for (const date of days) {
       const de = dayMap[date];
 
-      // Symbol: entry closest to 12:00 UTC (= daytime representative)
-      const noon = de.reduce((best, e) => Math.abs(e.hour - 12) < Math.abs(best.hour - 12) ? e : best);
       // Always drawn as a day icon, so is_day isn't sent for days
-      const c = metCondition(noon.sym);
+      const c = daySummary(de);
       daily.condition.push(c.condition);
       daily.condition_label.push(c.label);
 
@@ -184,6 +230,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
     const hourlyConds = hourlyEntries.map(e => metCondition(e.sym));
     const hourly = {
       time:                 hourlyEntries.map(e => e.timeStr),
+      local_date:           hourlyEntries.map(e => e.date),
       condition:            hourlyConds.map(c => c.condition),
       condition_label:      hourlyConds.map(c => c.label),
       is_day:               hourlyConds.map(c => c.isDay),
