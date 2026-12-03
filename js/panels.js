@@ -310,21 +310,37 @@ function showForecastDrill(dayIdx) {
   const hi = _css.getPropertyValue('--temp-high-chart').trim(), rain = _css.getPropertyValue('--rain-chart').trim();
   const hiText = _css.getPropertyValue('--temp-high').trim(), rainText = _css.getPropertyValue('--rain').trim();
   const _rgba = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+  // Real time axis: x = local hours since midnight. Further out the forecast
+  // steps are 6 hours apart, and an even (category) axis drew 12:00→18:00 as
+  // one hour. Precipitation is a stepped area in mm per hour, each step as wide
+  // as the period it covers, so 1-hour and 6-hour amounts share one scale.
+  const hx    = hLabels.map(l => +l.slice(0, 2) + l.slice(3, 5) / 60);
+  const hDur  = hIdx.map(i => hourly.duration[i]);
+  const xEnd  = Math.min(24, hx[hx.length - 1] + hDur[hDur.length - 1]);
+  const fmtX  = v => `${String(Math.floor(v)).padStart(2, '0')}:${String(Math.round(v % 1 * 60)).padStart(2, '0')}`;
+  const rate  = hPrecip.map((p, j) => +(p / hDur[j]).toFixed(2));
+  const precipSteps = hx.map((x, j) => ({ x, y: rate[j] })).concat({ x: xEnd, y: rate[rate.length - 1] });
   drillChart = new Chart(ctx, {
     type: 'line',
-    data: { labels: hLabels, datasets: [
-      { label:'Temperature', data: hTemp, borderColor:hi, backgroundColor:_rgba(hi,0.08), fill:true, tension:0.4, pointRadius:2, borderWidth:2, yAxisID:'yTemp' },
-      { label:'Precipitation', data: hPrecip, borderColor:rain, backgroundColor:_rgba(rain,0.25), fill:true, tension:0.1, pointRadius:0, borderWidth:1.5, type:'bar', yAxisID:'yPrecip',
-        borderRadius:{topLeft:3,topRight:3,bottomLeft:0,bottomRight:0}, barPercentage:0.8 },
+    data: { datasets: [
+      { label:'Temperature', data: hx.map((x, j) => ({ x, y: hTemp[j] })), borderColor:hi, backgroundColor:_rgba(hi,0.08), fill:true, tension:0.4, pointRadius:2, borderWidth:2, yAxisID:'yTemp' },
+      { label:'Precipitation', data: precipSteps, borderColor:rain, backgroundColor:_rgba(rain,0.25), fill:true, stepped:true, pointRadius:0, borderWidth:1.5, yAxisID:'yPrecip' },
     ]},
     options: {
       responsive: true, maintainAspectRatio: false,
       interaction: { mode:'index', intersect:false },
       scales: {
+        x:       { type:'linear', min: hx[0], max: xEnd, ticks:{ stepSize: 3, callback: fmtX }, grid:{ display:false } },
         yTemp:   { type:'linear', position:'left',  ticks:{ callback: v => v+'°', color:hiText }, grid:{ color:getComputedStyle(document.documentElement).getPropertyValue('--border').trim() }, grace:'10%' },
-        yPrecip: { type:'linear', position:'right', ticks:{ callback: v => v+' mm', color:rainText }, grid:{ drawOnChartArea:false }, beginAtZero:true, min:0 },
+        yPrecip: { type:'linear', position:'right', ticks:{ callback: v => v+' mm/h', color:rainText }, grid:{ drawOnChartArea:false }, beginAtZero:true, min:0 },
       },
-      plugins: { tooltip:{ callbacks:{ label: ctx => ctx.dataset.label === 'Temperature' ? `${ctx.parsed.y}°C` : `${ctx.parsed.y} mm` } } }
+      plugins: { tooltip:{
+        filter: item => item.dataIndex < hx.length, // the closing step point repeats the last period
+        callbacks:{
+          title: items => items.length ? hLabels[items[0].dataIndex] + (hDur[items[0].dataIndex] > 1 ? `–${fmtX(Math.min(24, hx[items[0].dataIndex] + hDur[items[0].dataIndex]))}` : '') : '',
+          label: ctx => ctx.dataset.label === 'Temperature' ? `${ctx.parsed.y}°C`
+            : hDur[ctx.dataIndex] > 1 ? `${hPrecip[ctx.dataIndex]} mm over ${hDur[ctx.dataIndex]} h` : `${hPrecip[ctx.dataIndex]} mm`,
+        } } }
     }
   });
 

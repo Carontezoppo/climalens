@@ -15,7 +15,8 @@
  *
  * Wind speed: converted from m/s to km/h.
  * Daily condition: summarised from the day's local daytime hours (daySummary).
- * Hourly resolution: true hourly for first ~48 h, 6-hourly thereafter.
+ * Hourly resolution: true hourly for first ~48 h, 6-hourly thereafter
+ * (`duration` per step; a 6-hour step's precipitation is its 6-hour total).
  *
  * KV binding: CLIMATE_CACHE · TTL: 1 hour
  */
@@ -231,6 +232,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
     const hourly = {
       time:                 hourlyEntries.map(e => e.timeStr),
       local_date:           hourlyEntries.map(e => e.date),
+      duration:             hourlyEntries.map(e => e.dur),   // hours each step covers: 1, or 6 further out
       condition:            hourlyConds.map(c => c.condition),
       condition_label:      hourlyConds.map(c => c.label),
       is_day:               hourlyConds.map(c => c.isDay),

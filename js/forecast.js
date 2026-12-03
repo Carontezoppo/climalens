@@ -360,9 +360,9 @@ async function loadNormals() {
 async function loadForecast() {
   const container = document.getElementById('forecastContent');
   container.innerHTML = '<div class="forecast-loading"><div class="forecast-spinner"></div></div>';
-  // v3: adds local_date (days on the city's clock). Bump whenever the response shape
-  // changes: a returning visitor's older cached copy would lack the new fields
-  const cacheKey = `forecast_v3_${currentLocation.lat}_${currentLocation.lon}`;
+  // v4: adds step durations (panel chart). Bump whenever the response shape changes:
+  // a returning visitor's older cached copy would lack the new fields
+  const cacheKey = `forecast_v4_${currentLocation.lat}_${currentLocation.lon}`;
   try {
     const forecastPromise = (async () => {
       const cached = localStorage.getItem(cacheKey);
