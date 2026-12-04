@@ -27,6 +27,7 @@ const CONDITION_ICONS = {
   showers:       'Showers',
   sleet:         'Sleet',
   sleet_showers: 'Sleet',
+  hail:          'Sleet',
   snow:          'Snow',
   snow_showers:  'Snow_showers',
   thunderstorm:  'Thunderstorm',
@@ -54,6 +55,12 @@ function renderForecast(json, normals) {
   forecastData = json;
   const daily = json.daily;
   const container = document.getElementById('forecastContent');
+
+  // The day count depends on the source (Met Office ~7 days, MET Norway 9)
+  document.getElementById('forecastSectionTitle').textContent = `${currentLocation.name}, ${daily.time.length}-Day Forecast`;
+  document.getElementById('forecastSource').textContent = json.source === 'Met Office'
+    ? 'Forecast from the Met Office, the UK’s national weather service.'
+    : 'Forecast from MET Norway, the Norwegian Meteorological Institute, based on the ECMWF global model.';
   const today = cityToday();
   const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
@@ -360,9 +367,9 @@ async function loadNormals() {
 async function loadForecast() {
   const container = document.getElementById('forecastContent');
   container.innerHTML = '<div class="forecast-loading"><div class="forecast-spinner"></div></div>';
-  // v4: adds step durations (panel chart). Bump whenever the response shape changes:
-  // a returning visitor's older cached copy would lack the new fields
-  const cacheKey = `forecast_v4_${currentLocation.lat}_${currentLocation.lon}`;
+  // v5: adds source (Met Office for UK cities). Bump whenever the response shape
+  // changes: a returning visitor's older cached copy would lack the new fields
+  const cacheKey = `forecast_v5_${currentLocation.lat}_${currentLocation.lon}`;
   try {
     const forecastPromise = (async () => {
       const cached = localStorage.getItem(cacheKey);
