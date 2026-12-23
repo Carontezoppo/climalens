@@ -1879,6 +1879,8 @@
   padding: 10px 16px;
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px;
 }
+/* Land cover key and prompt: shown only when WorldCover tiles are reachable */
+.wl-regional-wrap:not(.wl-worldcover-on) .wl-worldcover-only { display: none; }
 .wl-legend-section {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
 }

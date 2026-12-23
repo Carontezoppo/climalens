@@ -49,7 +49,7 @@ A static HTML + vanilla JS weather and climate dashboard, live at **climalens.or
 - GMSL sparkline (University of Colorado altimetry data).
 - Leaflet map with pulsing city markers. Markers pulse blue (sea level data) or green (has `spatialProof` land cover correlation).
 - City detail panel slides in on marker click; zooms map to level 8.
-- At zoom ≥ 10 the base layer swaps from Esri satellite to ESA WorldCover tiles.
+- At zoom ≥ 10 ESA WorldCover tiles overlay the Esri satellite base. If Terrascope is unreachable (checked with one test tile on load), the map stays on satellite and the land cover key and "zoom in to see" prompt are hidden.
 - Sea level map height increased on mobile.
 - Satellite base map (replaced original monochromatic map).
 - Extended city dataset with more locations.

@@ -272,10 +272,11 @@ const WL_CITIES = [
 let wlMap = null;
 let wlSatelliteLayer = null;
 let wlWorldCoverLayer = null;
+let wlWorldCoverAvailable = false;
 let wlActiveMarkerId = null;
 let wlSparklineData = null;
 
-const WL_WORLDCOVER_ZOOM = 10; // swap to land cover classification above this zoom
+const WL_WORLDCOVER_ZOOM = 10; // overlay land cover classification from this zoom
 const WL_WORLDCOVER_URL =
   'https://services.terrascope.be/wmts/v2?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile' +
   '&LAYER=WORLDCOVER_2021_MAP&STYLE=&TILEMATRIXSET=EPSG%3A3857' +
@@ -378,16 +379,21 @@ function initWaterLevelMap() {
     maxNativeZoom: 14, maxZoom: 19, opacity: 0.92,
   });
 
-  wlMap.on('zoomend', () => {
-    const z = wlMap.getZoom();
-    if (z >= WL_WORLDCOVER_ZOOM && !wlMap.hasLayer(wlWorldCoverLayer)) {
-      wlSatelliteLayer.remove();
-      wlWorldCoverLayer.addTo(wlMap);
-    } else if (z < WL_WORLDCOVER_ZOOM && !wlMap.hasLayer(wlSatelliteLayer)) {
-      wlWorldCoverLayer.remove();
-      wlSatelliteLayer.addTo(wlMap);
-    }
-  });
+  // The satellite layer stays underneath, so a missing land cover tile shows imagery.
+  const updateWorldCover = () => {
+    if (wlWorldCoverAvailable && wlMap.getZoom() >= WL_WORLDCOVER_ZOOM) wlWorldCoverLayer.addTo(wlMap);
+    else wlWorldCoverLayer.remove();
+  };
+  wlMap.on('zoomend', updateWorldCover);
+
+  // Terrascope has had long outages: only offer land cover once a test tile loads.
+  const probe = new Image();
+  probe.onload = () => {
+    wlWorldCoverAvailable = true;
+    document.querySelector('.wl-regional-wrap').classList.add('wl-worldcover-on');
+    updateWorldCover();
+  };
+  probe.src = L.Util.template(WL_WORLDCOVER_URL, { z: 3, x: 4, y: 3 });
 
   WL_CITIES.forEach((city, i) => {
     const marker = L.marker([city.lat, city.lon], {
@@ -455,7 +461,7 @@ function renderCityPanel(city) {
     <div class="wl-city-detail">${city.detail}</div>
     ${city.spatialProof ? `
     <div class="wl-spatial-proof">
-      <div class="wl-spatial-proof-label">Land cover signal · zoom in to see</div>
+      <div class="wl-spatial-proof-label">Land cover signal<span class="wl-worldcover-only"> · zoom in to see</span></div>
       <p class="wl-spatial-proof-text">${city.spatialProof}</p>
     </div>` : ''}
   `;
